@@ -1,0 +1,131 @@
+@model ForecastViewModel
+@{
+    ViewData["Title"] = "پیش‌بینی مالی";
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">موتور پیش‌بینی مالی</h1>
+    <p class="fin-sub">پیش‌بینی دارایی‌ها، بدهی‌ها و ارزش خالص در افق ۱۲ تا ۶۰ ماهه.</p>
+</section>
+
+<div class="fin-card mb-4 reveal">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">افق پیش‌بینی (ماه)</label>
+            <input class="form-control" name="months" value="@Model.Months" type="number" min="12" max="60" step="6" />
+        </div>
+        <div class="col-auto">
+            @foreach (var m in new[] { 12, 24, 36, 60 })
+            {
+                <a href="?months=@m" class="btn btn-sm @(Model.Months == m ? "btn-fin" : "btn-outline-secondary") me-1">@m ماه</a>
+            }
+        </div>
+    </form>
+</div>
+
+<div class="fin-card mb-4 reveal" style="height:380px;padding:1.5rem">
+    <canvas id="forecastChart"></canvas>
+</div>
+
+<div class="fin-card reveal">
+    <h2 class="h5 mb-3">جدول — ۱۲ ماه اول</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ماه</th>
+                    <th>دارایی‌ها</th>
+                    <th>بدهی‌ها</th>
+                    <th>ارزش خالص</th>
+                    <th>جریان نقدی</th>
+                    <th>Δ ارزش خالص</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{
+                var prev = 0m;
+            }
+            @foreach (var p in Model.Forecast.Timeline.Take(12))
+            {
+                var delta = p.NetWorth - prev;
+                prev = p.NetWorth;
+                <tr>
+                    <td class="text-muted">@p.Month</td>
+                    <td class="small-code">@p.Assets.ToString("N0")</td>
+                    <td class="small-code text-danger">@p.Liabilities.ToString("N0")</td>
+                    <td class="small-code fw-bold @(p.NetWorth >= 0 ? "text-brand" : "text-danger")">@p.NetWorth.ToString("N0")</td>
+                    <td class="small-code @(p.Cashflow >= 0 ? "text-success" : "text-danger")">@p.Cashflow.ToString("N0")</td>
+                    <td class="small-code @(delta >= 0 ? "text-success" : "text-danger")">@(delta > 0 ? "+" : "")@delta.ToString("N0")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function(){
+    const data = @Html.Raw(Model.ChartDataJson);
+    const labels = data.map(d => `ماه ${d.month}`);
+    const fmt = v => Math.round(v).toLocaleString('fa-IR');
+
+    new Chart(document.getElementById('forecastChart'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'ارزش خالص',
+                    data: data.map(d => d.netWorth),
+                    borderColor: '#4f6ef7',
+                    backgroundColor: 'rgba(79,110,247,0.08)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: 'دارایی‌ها',
+                    data: data.map(d => d.assets),
+                    borderColor: '#10b981',
+                    backgroundColor: 'transparent',
+                    fill: false,
+                    tension: 0.4,
+                    borderWidth: 1.5,
+                    borderDash: [4,3],
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                },
+                {
+                    label: 'بدهی‌ها',
+                    data: data.map(d => d.liabilities),
+                    borderColor: '#ef4444',
+                    backgroundColor: 'transparent',
+                    fill: false,
+                    tension: 0.4,
+                    borderWidth: 1.5,
+                    borderDash: [4,3],
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Vazirmatn' } } },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } }
+            },
+            scales: {
+                x: { grid: { color: '#f0f4f2' }, ticks: { maxTicksLimit: 10, font: { family: 'Vazirmatn', size: 11 } } },
+                y: { grid: { color: '#f0f4f2' }, ticks: { callback: v => fmt(v), font: { family: 'Vazirmatn', size: 11 } } }
+            }
+        }
+    });
+})();
+</script>
+}

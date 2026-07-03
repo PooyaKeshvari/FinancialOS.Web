@@ -1,0 +1,55 @@
+@model FinanceProfileViewModel
+@{
+    ViewData["Title"] = "پروفایل مالی";
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">پروفایل مالی کاربر</h1>
+    <p class="fin-sub">پارامترهای اصلی که تمام محاسبات بدهی، پیش‌بینی و ریسک را هدایت می‌کنند.</p>
+</section>
+
+<div class="fin-card reveal">
+    @if (Model.Updated)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill"></i>
+            پروفایل با موفقیت ذخیره شد.
+        </div>
+    }
+
+    <form method="post" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input asp-for="Profile.Id" type="hidden" />
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">درآمد ماهانه</label>
+            <div class="input-group">
+                <input class="form-control" asp-for="Profile.MonthlyIncome" type="number" step="1000" min="0" placeholder="مثال: ۵۰۰۰۰۰۰" />
+                <span class="input-group-text text-muted small">تومان</span>
+            </div>
+            <div class="form-text">مبلغ خالص دریافتی ماهانه</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">هزینه‌های ثابت ماهانه</label>
+            <div class="input-group">
+                <input class="form-control" asp-for="Profile.MonthlyExpenses" type="number" step="1000" min="0" placeholder="مثال: ۲۰۰۰۰۰۰" />
+                <span class="input-group-text text-muted small">تومان</span>
+            </div>
+            <div class="form-text">اجاره، قبوض، مواد غذایی</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">شاخص ثبات درآمد (۰–۱۰۰)</label>
+            <input class="form-control" asp-for="Profile.IncomeStabilityIndex" type="number" min="0" max="100" placeholder="مثال: ۷۵" />
+            <div class="form-text">۱۰۰ = کاملاً ثابت (حقوق دولتی)، ۳۰ = نوسانی (فریلنسر)</div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">پروفایل ریسک</label>
+            <select class="form-select" asp-for="Profile.RiskProfile" asp-items="Html.GetEnumSelectList<RiskProfile>()"></select>
+            <div class="form-text">تعیین‌کننده تخصیص سرمایه‌گذاری</div>
+        </div>
+        <div class="col-12 mt-3">
+            <button class="btn btn-brand px-4" type="submit">
+                <i class="bi bi-check-circle me-2"></i>ذخیره پروفایل
+            </button>
+        </div>
+    </form>
+</div>

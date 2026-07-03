@@ -1,0 +1,205 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "داشبورد";
+    var score = Model.Snapshot.Risk.FinancialStabilityScore;
+    var scoreClass = score >= 80 ? "success" : score >= 60 ? "info" : score >= 40 ? "warning" : "danger";
+    var efClass = Model.Snapshot.EmergencyFund.RiskLevel switch {
+        "Healthy" => "success", "Moderate" => "info", "High" => "warning", _ => "danger"
+    };
+}
+
+<section class="mb-4 reveal">
+    <h1 class="fin-title">مرکز کنترل ارزش خالص</h1>
+    <p class="fin-sub">نمای یکپارچه از دارایی‌ها، بدهی‌ها، جریان نقدی و انعطاف مالی.</p>
+</section>
+
+@if (Model.DebtFreedomDate.HasValue)
+{
+    var daysLeft = (int)(Model.DebtFreedomDate.Value - DateTime.Today).TotalDays;
+    <div class="freedom-banner mb-4 reveal">
+        <div class="freedom-banner-inner d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="freedom-icon">🗓️</div>
+                <div>
+                    <div class="freedom-label">تاریخ آزادی از بدهی</div>
+                    <div class="freedom-date">@Model.DebtFreedomDate.Value.ToString("MMMM yyyy")</div>
+                    <div class="freedom-sub">@Model.MonthsToDebtFreedom ماه دیگر · @Model.TotalInterestRemaining.ToString("N0") تومان سود باقیمانده</div>
+                </div>
+            </div>
+            <div class="text-end">
+                <div class="freedom-countdown">@daysLeft</div>
+                <div class="freedom-label">روز تا آزادی</div>
+            </div>
+        </div>
+    </div>
+}
+else if (Model.Snapshot.TotalLiabilities > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-3 mb-4 reveal">
+        <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+        <span>امکان محاسبه تاریخ آزادی از بدهی وجود ندارد — ممکن است قسط یک یا چند بدهی کمتر از سود ماهانه باشد.</span>
+    </div>
+}
+else
+{
+    <div class="freedom-banner freedom-banner-achieved mb-4 reveal">
+        <div class="freedom-banner-inner d-flex align-items-center gap-3">
+            <div class="freedom-icon">🎉</div>
+            <div>
+                <div class="freedom-label">وضعیت بدهی</div>
+                <div class="freedom-date">شما بدون بدهی هستید!</div>
+                <div class="freedom-sub">روی رشد پورتفولیوی سرمایه‌گذاری تمرکز کنید</div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3 reveal">
+        <div class="fin-card h-100">
+            <div class="metric-label">جمع دارایی‌ها</div>
+            <div class="metric-value text-success">@Model.Snapshot.TotalAssets.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 reveal">
+        <div class="fin-card h-100">
+            <div class="metric-label">جمع بدهی‌ها</div>
+            <div class="metric-value text-danger">@Model.Snapshot.TotalLiabilities.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 reveal">
+        <div class="fin-card h-100">
+            <div class="metric-label">ارزش خالص</div>
+            <div class="metric-value @(Model.Snapshot.NetWorth >= 0 ? "text-brand" : "text-danger")">
+                @Model.Snapshot.NetWorth.ToString("N0")
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 reveal">
+        <div class="fin-card h-100">
+            <div class="metric-label">جریان نقدی آزاد / ماه</div>
+            <div class="metric-value @(Model.Snapshot.MonthlyCashflow >= 0 ? "text-brand" : "text-danger")">
+                @Model.Snapshot.MonthlyCashflow.ToString("N0")
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6 reveal">
+        <div class="fin-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h2 class="h5 mb-0">امتیاز ثبات مالی</h2>
+                <span class="badge bg-@scoreClass">@Model.Snapshot.Risk.Summary</span>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="metric-value">@score</span>
+                <span class="text-muted">/ ۱۰۰</span>
+            </div>
+            <div class="progress mb-3" style="height:10px">
+                <div class="progress-bar bg-@scoreClass" style="width:@score%"></div>
+            </div>
+            <div class="row g-2 text-center small">
+                <div class="col-4">
+                    <div class="text-muted">نسبت ریسک بدهی</div>
+                    <div class="small-code fw-bold">@Model.Snapshot.Risk.DebtRiskRatio.ToString("F2")</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted">ثبات درآمد</div>
+                    <div class="small-code fw-bold">@Model.Snapshot.Risk.IncomeStabilityIndex / ۱۰۰</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted">سطح</div>
+                    <div class="small-code fw-bold">@(score >= 80 ? "انعطاف‌پذیر" : score >= 60 ? "باثبات" : score >= 40 ? "آسیب‌پذیر" : "بحرانی")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 reveal">
+        <div class="fin-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h2 class="h5 mb-0">صندوق اضطراری</h2>
+                <span class="badge bg-@efClass">@Model.Snapshot.EmergencyFund.RiskLevel</span>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="metric-value">@Model.Snapshot.EmergencyFund.MonthsOfSurvival.ToString("F1")</span>
+                <span class="text-muted">ماه دوام</span>
+            </div>
+            <div class="progress mb-3" style="height:10px">
+                <div class="progress-bar bg-@efClass" style="width:@(Math.Min(Model.Snapshot.EmergencyFund.MonthsOfSurvival / 6m * 100m, 100m).ToString("F0"))%"></div>
+            </div>
+            <div class="row g-2 text-center small">
+                <div class="col-6">
+                    <div class="text-muted">نرخ مصرف ماهانه</div>
+                    <div class="small-code fw-bold">@Model.Snapshot.EmergencyFund.MonthlyBurnRate.ToString("N0")</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted">ذخایر نقدی</div>
+                    <div class="small-code fw-bold">@Model.Snapshot.EmergencyFund.LiquidReserve.ToString("N0")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 reveal">
+        <div class="fin-card">
+            <h2 class="h5 mb-3">تجزیه جریان نقدی ماهانه</h2>
+            @{
+                var monthlyIncome = Model.Snapshot.CashflowPlan.Needs
+                    + Model.Snapshot.CashflowPlan.DebtRepayment
+                    + Model.Snapshot.CashflowPlan.Investments
+                    + Model.Snapshot.CashflowPlan.Lifestyle
+                    + Model.Snapshot.CashflowPlan.Buffer;
+            }
+            <div class="row g-3 text-center">
+                <div class="col">
+                    <div class="text-muted small">درآمد</div>
+                    <div class="small-code text-success fw-bold">@monthlyIncome.ToString("N0")</div>
+                </div>
+                <div class="col-auto d-flex align-items-center text-muted">−</div>
+                <div class="col">
+                    <div class="text-muted small">نیازها</div>
+                    <div class="small-code fw-bold">@Model.Snapshot.CashflowPlan.Needs.ToString("N0")</div>
+                </div>
+                <div class="col-auto d-flex align-items-center text-muted">−</div>
+                <div class="col">
+                    <div class="text-muted small">بدهی</div>
+                    <div class="small-code text-danger fw-bold">@Model.Snapshot.CashflowPlan.DebtRepayment.ToString("N0")</div>
+                </div>
+                <div class="col-auto d-flex align-items-center text-muted">−</div>
+                <div class="col">
+                    <div class="text-muted small">سرمایه</div>
+                    <div class="small-code text-info fw-bold">@Model.Snapshot.CashflowPlan.Investments.ToString("N0")</div>
+                </div>
+                <div class="col-auto d-flex align-items-center text-muted">=</div>
+                <div class="col">
+                    <div class="text-muted small">باقیمانده</div>
+                    <div class="small-code @(Model.Snapshot.CashflowPlan.Buffer >= 0 ? "text-brand" : "text-danger") fw-bold">@Model.Snapshot.CashflowPlan.Buffer.ToString("N0")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="fin-card reveal">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">برترین توصیه‌های مشاور هوشمند</h2>
+        <a asp-controller="Advisor" asp-action="Index" class="btn btn-sm btn-outline-secondary">مشاهده همه</a>
+    </div>
+    @foreach (var item in Model.TopRecommendations)
+    {
+        var sevClass = item.Severity == "High" ? "badge-risk-high" : item.Severity == "Medium" ? "badge-risk-medium" : "badge-risk-low";
+        var sevLabel = item.Severity == "High" ? "بالا" : item.Severity == "Medium" ? "متوسط" : "اطلاعاتی";
+        var icon = item.Severity == "High" ? "⚠" : item.Severity == "Medium" ? "◈" : "✓";
+        <article class="border rounded-3 p-3 mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h3 class="h6 mb-0">@icon @item.Title</h3>
+                <span class="badge @sevClass">@sevLabel</span>
+            </div>
+            <p class="mb-1 small"><strong>چرا مهم است:</strong> @item.Why</p>
+            <p class="mb-0 small text-muted"><strong>اقدام:</strong> @item.Action</p>
+        </article>
+    }
+</section>

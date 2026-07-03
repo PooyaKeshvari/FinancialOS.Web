@@ -1,0 +1,366 @@
+@model IReadOnlyList<FinancialOS.Web.Services.GoalProjection>
+@using FinancialOS.Web.Domain.Enums
+@{
+    ViewData["Title"] = "اهداف مالی";
+    var categories = (System.Collections.Generic.IEnumerable<GoalCategory>)ViewBag.Categories;
+    var buffer = (decimal)ViewBag.Buffer;
+    var active = Model.Where(p => !p.Goal.IsAchieved).ToList();
+    var achieved = Model.Where(p => p.Goal.IsAchieved).ToList();
+}
+
+<div class="page-header d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0"><i class="bi bi-trophy text-warning ms-2"></i>اهداف مالی</h1>
+        <p class="text-muted mb-0 mt-1">هدف تعریف کنید، پیشرفت را دنبال کنید و خط زمانی هوشمند ببینید</p>
+    </div>
+    <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+        <i class="bi bi-plus-circle ms-2"></i>هدف جدید
+    </button>
+</div>
+
+@if (buffer <= 0)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>جریان نقدی مازاد ماهانه شما <strong>@buffer.ToString("N0")</strong> است. مازادی برای اختصاص به اهداف وجود ندارد. ابتدا هزینه‌ها را کاهش دهید یا درآمد را افزایش دهید.</span>
+    </div>
+}
+else
+{
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-piggy-bank-fill"></i>
+        <span>مازاد ماهانه قابل تخصیص به اهداف: <strong>@buffer.ToString("N0")</strong>. خطوط زمانی زیر فرض می‌کنند تمام مازاد به اهداف اختصاص می‌یابد.</span>
+    </div>
+}
+
+@if (!active.Any())
+{
+    <div class="card text-center py-5">
+        <div class="card-body">
+            <i class="bi bi-flag display-4 text-muted mb-3 d-block"></i>
+            <h5 class="text-muted">هنوز هدف فعالی ندارید</h5>
+            <p class="text-muted">روی «هدف جدید» کلیک کنید تا اولین هدف مالی‌تان را تعریف کنید.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4 mb-5">
+        @foreach (var proj in active)
+        {
+            var barWidth = (int)Math.Min(proj.ProgressPercent, 100);
+            var barColor = proj.OnTrack ? "success" : proj.ProgressPercent >= 50 ? "warning" : "danger";
+            var categoryIcon = proj.Goal.Category switch {
+                GoalCategory.EmergencyFund => "bi-shield-check",
+                GoalCategory.Vehicle       => "bi-car-front",
+                GoalCategory.Property      => "bi-house",
+                GoalCategory.Travel        => "bi-airplane",
+                GoalCategory.Education     => "bi-mortarboard",
+                GoalCategory.Retirement    => "bi-sunrise",
+                GoalCategory.Business      => "bi-briefcase",
+                GoalCategory.Investment    => "bi-graph-up-arrow",
+                _                          => "bi-star"
+            };
+            var catName = proj.Goal.Category switch {
+                GoalCategory.EmergencyFund => "صندوق اضطراری",
+                GoalCategory.Vehicle       => "خودرو",
+                GoalCategory.Property      => "ملک / مسکن",
+                GoalCategory.Travel        => "سفر",
+                GoalCategory.Education     => "تحصیل",
+                GoalCategory.Retirement    => "بازنشستگی",
+                GoalCategory.Business      => "کسب‌وکار",
+                GoalCategory.Investment    => "سرمایه‌گذاری",
+                _                          => "سایر"
+            };
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 goal-card @(proj.OnTrack ? "border-success border-opacity-50" : "")">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="goal-icon bg-brand-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px">
+                                    <i class="bi @categoryIcon text-brand"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-semibold mb-0">@proj.Goal.Name</h6>
+                                    <small class="text-muted">@catName</small>
+                                </div>
+                            </div>
+                            @if (proj.OnTrack)
+                            {
+                                <span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle ms-1"></i>در مسیر</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning-subtle text-warning"><i class="bi bi-clock ms-1"></i>عقب‌افتاده</span>
+                            }
+                        </div>
+
+                        <div class="d-flex justify-content-between text-sm mb-1">
+                            <span class="text-muted">پیشرفت</span>
+                            <span class="fw-semibold">@proj.ProgressPercent.ToString("F0")٪</span>
+                        </div>
+                        <div class="progress mb-3" style="height:8px">
+                            <div class="progress-bar bg-@barColor" style="width:@barWidth%"></div>
+                        </div>
+
+                        <div class="row g-2 text-center mb-3">
+                            <div class="col-4">
+                                <div class="bg-light rounded p-2">
+                                    <div class="fw-bold text-sm small-code">@proj.Goal.CurrentAmount.ToString("N0")</div>
+                                    <div class="text-muted" style="font-size:.7rem">پس‌انداز شده</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-light rounded p-2">
+                                    <div class="fw-bold text-sm small-code">@proj.Remaining.ToString("N0")</div>
+                                    <div class="text-muted" style="font-size:.7rem">باقیمانده</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="bg-light rounded p-2">
+                                    <div class="fw-bold text-sm small-code">@proj.Goal.TargetAmount.ToString("N0")</div>
+                                    <div class="text-muted" style="font-size:.7rem">هدف</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (proj.ProjectedDate.HasValue)
+                        {
+                            <div class="bg-light rounded p-2 mb-3 text-center">
+                                <i class="bi bi-calendar-check text-brand ms-1"></i>
+                                <span class="text-sm">تاریخ تخمینی: <strong><span data-jdate="@proj.ProjectedDate.Value.ToString("yyyy-MM-dd")">@proj.ProjectedDate.Value.ToString("yyyy-MM-dd")</span></strong>
+                                    @if (proj.MonthsToGoal.HasValue && proj.MonthsToGoal > 0)
+                                    {
+                                        <span class="text-muted">(~@proj.MonthsToGoal ماه)</span>
+                                    }
+                                </span>
+                            </div>
+                        }
+
+                        @if (proj.RequiredMonthlySavings > 0 && proj.Goal.TargetDate.HasValue)
+                        {
+                            <div class="text-sm text-muted mb-3">
+                                <i class="bi bi-lightning-charge text-warning ms-1"></i>
+                                برای رسیدن به تاریخ هدف نیاز به <strong>@proj.RequiredMonthlySavings.ToString("N0") / ماه</strong>
+                                @if (proj.RequiredMonthlySavings > buffer)
+                                {
+                                    <span class="text-danger"> — @((proj.RequiredMonthlySavings - buffer).ToString("N0")) بیش از مازاد شما</span>
+                                }
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(proj.Goal.Notes))
+                        {
+                            <p class="text-muted text-sm mb-3 fst-italic">@proj.Goal.Notes</p>
+                        }
+
+                        <div class="d-flex gap-2">
+                            <form method="post" asp-action="MarkAchieved" class="flex-grow-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@proj.Goal.Id" />
+                                <button class="btn btn-sm btn-outline-success w-100" onclick="return confirm('این هدف را به‌عنوان تحقق‌یافته علامت‌گذاری کنم؟')">
+                                    <i class="bi bi-check2-circle ms-1"></i>انجام شد
+                                </button>
+                            </form>
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    onclick="openEditGoal(@proj.Goal.Id, '@proj.Goal.Name.Replace("'","\\'")', @((int)proj.Goal.Category), @proj.Goal.TargetAmount, @proj.Goal.CurrentAmount, '@(proj.Goal.TargetDate?.ToString("yyyy-MM-dd") ?? "")', '@proj.Goal.Notes?.Replace("'","\\'")?.Replace("\n"," ")')">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form method="post" asp-action="Delete">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@proj.Goal.Id" />
+                                <button class="btn btn-sm btn-outline-danger" onclick="return confirm('حذف هدف «@proj.Goal.Name»؟')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (achieved.Any())
+{
+    <h5 class="fw-semibold mb-3 text-success"><i class="bi bi-trophy-fill ms-2"></i>اهداف محقق‌شده</h5>
+    <div class="row g-3">
+        @foreach (var proj in achieved)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-success border-opacity-25 bg-success bg-opacity-10">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="fw-semibold">@proj.Goal.Name</span>
+                            <span class="badge bg-success"><i class="bi bi-trophy-fill ms-1"></i>تحقق یافت</span>
+                        </div>
+                        <div class="text-muted text-sm mt-1 small-code">@proj.Goal.TargetAmount.ToString("N0")</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Add Goal Modal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle ms-2 text-brand"></i>هدف مالی جدید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-action="Create">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">نام هدف</label>
+                        <input type="text" name="Name" class="form-control" placeholder="مثال: خرید خودرو، صندوق اضطراری" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">دسته‌بندی</label>
+                            <select name="Category" class="form-select">
+                                @foreach (var cat in categories)
+                                {
+                                    var catLabel = cat switch {
+                                        GoalCategory.EmergencyFund => "صندوق اضطراری",
+                                        GoalCategory.Vehicle       => "خودرو",
+                                        GoalCategory.Property      => "ملک / مسکن",
+                                        GoalCategory.Travel        => "سفر",
+                                        GoalCategory.Education     => "تحصیل",
+                                        GoalCategory.Retirement    => "بازنشستگی",
+                                        GoalCategory.Business      => "کسب‌وکار",
+                                        GoalCategory.Investment    => "سرمایه‌گذاری",
+                                        _                          => "سایر"
+                                    };
+                                    <option value="@((int)cat)">@catLabel</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">تاریخ هدف (اختیاری)</label>
+                            <input type="text" id="dpGoalDate" class="form-control" />
+                            <input type="hidden" id="hdGoalDate" name="TargetDate" />
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">مبلغ هدف</label>
+                            <div class="input-group">
+                                <input type="number" name="TargetAmount" class="form-control" placeholder="500000000" min="0" step="1000000" required />
+                                <span class="input-group-text small">تومان</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">مبلغ پس‌انداز شده</label>
+                            <div class="input-group">
+                                <input type="number" name="CurrentAmount" class="form-control" placeholder="0" min="0" step="1000000" />
+                                <span class="input-group-text small">تومان</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">یادداشت (اختیاری)</label>
+                        <textarea name="Notes" class="form-control" rows="2" placeholder="چرا این هدف برایتان مهم است؟"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-brand"><i class="bi bi-check-circle ms-1"></i>ذخیره هدف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Goal Modal -->
+<div class="modal fade" id="editGoalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil ms-2 text-brand"></i>ویرایش هدف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-action="Edit">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editGoalId" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">نام هدف</label>
+                        <input type="text" name="Name" id="editGoalName" class="form-control" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">دسته‌بندی</label>
+                            <select name="Category" id="editGoalCategory" class="form-select">
+                                @foreach (var cat in categories)
+                                {
+                                    var catLabel = cat switch {
+                                        GoalCategory.EmergencyFund => "صندوق اضطراری",
+                                        GoalCategory.Vehicle       => "خودرو",
+                                        GoalCategory.Property      => "ملک / مسکن",
+                                        GoalCategory.Travel        => "سفر",
+                                        GoalCategory.Education     => "تحصیل",
+                                        GoalCategory.Retirement    => "بازنشستگی",
+                                        GoalCategory.Business      => "کسب‌وکار",
+                                        GoalCategory.Investment    => "سرمایه‌گذاری",
+                                        _                          => "سایر"
+                                    };
+                                    <option value="@((int)cat)">@catLabel</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">تاریخ هدف (اختیاری)</label>
+                            <input type="text" id="dpEditGoalDate" class="form-control" />
+                            <input type="hidden" id="hdEditGoalDate" name="TargetDate" />
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">مبلغ هدف</label>
+                            <div class="input-group">
+                                <input type="number" name="TargetAmount" id="editGoalTarget" class="form-control" min="0" step="1000000" required />
+                                <span class="input-group-text small">تومان</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">مبلغ پس‌انداز شده</label>
+                            <div class="input-group">
+                                <input type="number" name="CurrentAmount" id="editGoalCurrent" class="form-control" min="0" step="1000000" />
+                                <span class="input-group-text small">تومان</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">یادداشت (اختیاری)</label>
+                        <textarea name="Notes" id="editGoalNotes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-brand"><i class="bi bi-check-circle ms-1"></i>ذخیره تغییرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    initJalali('#dpGoalDate',     '#hdGoalDate',     false);
+    initJalali('#dpEditGoalDate', '#hdEditGoalDate', false);
+});
+
+function openEditGoal(id, name, category, target, current, targetDateIso, notes) {
+    document.getElementById('editGoalId').value       = id;
+    document.getElementById('editGoalName').value     = name;
+    document.getElementById('editGoalCategory').value = category;
+    document.getElementById('editGoalTarget').value   = target;
+    document.getElementById('editGoalCurrent').value  = current;
+    document.getElementById('editGoalNotes').value    = notes || '';
+    setJalali('#dpEditGoalDate', '#hdEditGoalDate', targetDateIso || '');
+    new bootstrap.Modal(document.getElementById('editGoalModal')).show();
+}
+</script>

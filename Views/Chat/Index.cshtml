@@ -1,0 +1,170 @@
+@{
+    ViewData["Title"] = "چت مالی هوشمند";
+}
+
+<div class="page-header d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0"><i class="bi bi-chat-dots text-brand ms-2"></i>چت مالی هوشمند</h1>
+        <p class="text-muted mb-0 mt-1">هر سوالی درباره وضعیت مالی‌تان بپرسید — بر اساس داده‌های واقعی شما</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card h-100" style="min-height:520px">
+            <div class="card-header d-flex align-items-center gap-2 py-3">
+                <div class="bg-brand-subtle rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px">
+                    <i class="bi bi-robot text-brand"></i>
+                </div>
+                <div>
+                    <div class="fw-semibold">هوش مصنوعی Financial OS</div>
+                    <small class="text-success"><i class="bi bi-circle-fill ms-1" style="font-size:.5rem"></i>آنلاین · قوانین‌محور · بر اساس داده‌های واقعی شما</small>
+                </div>
+            </div>
+            <div class="card-body d-flex flex-column p-0">
+                <div id="chatMessages" class="flex-grow-1 p-4 overflow-auto" style="max-height:400px">
+                    <div class="chat-bubble chat-bubble-ai mb-3">
+                        <div class="chat-avatar"><i class="bi bi-robot"></i></div>
+                        <div class="chat-content">
+                            <p class="mb-1">سلام! من مشاور مالی هوشمند شما هستم. به تمام اطلاعات مالی شما دسترسی دارم — بدهی‌ها، سرمایه‌گذاری‌ها، اهداف، جریان نقدی و بیشتر.</p>
+                            <p class="mb-0 text-muted" style="font-size:.85rem">مثال: «مجموع بدهی‌هایم چقدر است؟» یا «چه زمانی بدهی‌فری می‌شوم؟»</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="border-top p-3">
+                    <form id="chatForm" class="d-flex gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="text" id="questionInput" class="form-control" placeholder="سوال خود را بنویسید..." autocomplete="off" />
+                        <button type="submit" class="btn btn-brand px-4" id="sendBtn">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold py-3">
+                <i class="bi bi-lightbulb text-warning ms-2"></i>سوالات پیشنهادی
+            </div>
+            <div class="card-body p-2">
+                @{
+                    var suggestions = new[]
+                    {
+                        "مجموع بدهی‌هایم چقدر است؟",
+                        "کدام بدهی را اول پرداخت کنم؟",
+                        "چه زمانی بدهی‌فری می‌شوم؟",
+                        "آیا صندوق اضطراری‌ام کافی است؟",
+                        "امتیاز مالی‌ام چقدر است؟",
+                        "ماهانه چقدر می‌توانم پس‌انداز کنم؟",
+                        "ارزش خالص دارایی‌هایم چقدر است؟",
+                        "درباره سرمایه‌گذاری‌هایم بگو",
+                        "اهداف فعال من کدام‌اند؟",
+                        "درآمد ماهانه‌ام چقدر است؟"
+                    };
+                }
+                @foreach (var s in suggestions)
+                {
+                    <button class="btn btn-sm w-100 text-start mb-1 suggestion-btn">
+                        <i class="bi bi-arrow-left-circle ms-2 text-brand"></i>@s
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold py-3">
+                <i class="bi bi-shield-check text-success ms-2"></i>حریم خصوصی
+            </div>
+            <div class="card-body">
+                <p class="text-muted text-sm mb-0">این هوش مصنوعی کاملاً روی دستگاه شما اجرا می‌شود. هیچ داده‌ای به سرور خارجی ارسال نمی‌شود.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.chat-bubble { display:flex; gap:.75rem; align-items:flex-start; }
+.chat-bubble-user { flex-direction:row-reverse; }
+.chat-avatar { width:36px; height:36px; border-radius:50%; background:var(--brand-subtle,#eef1fe); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--brand,#4f6ef7); font-size:1rem; }
+.chat-bubble-user .chat-avatar { background:#e8f5e9; color:#2e7d32; }
+.chat-content { background:#f8f9fa; border-radius:12px; padding:.75rem 1rem; max-width:85%; font-size:.9rem; }
+.chat-bubble-user .chat-content { background:var(--brand-subtle,#eef1fe); }
+.chat-detail { background:#fff3cd; border-radius:8px; padding:.5rem .75rem; margin-top:.5rem; font-size:.82rem; color:#856404; }
+.chat-action { background:#d1e7dd; border-radius:8px; padding:.5rem .75rem; margin-top:.35rem; font-size:.82rem; color:#0f5132; }
+.typing-dots span { display:inline-block; width:6px; height:6px; border-radius:50%; background:#aaa; margin:0 2px; animation:bounce .8s infinite; }
+.typing-dots span:nth-child(2) { animation-delay:.2s; }
+.typing-dots span:nth-child(3) { animation-delay:.4s; }
+@@keyframes bounce { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-6px); } }
+</style>
+
+<script>
+const form = document.getElementById('chatForm');
+const input = document.getElementById('questionInput');
+const messages = document.getElementById('chatMessages');
+const sendBtn = document.getElementById('sendBtn');
+
+function appendMessage(role, text, detail, action) {
+    const isUser = role === 'user';
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${isUser ? 'chat-bubble-user' : 'chat-bubble-ai'} mb-3`;
+    const avatar = `<div class="chat-avatar"><i class="bi bi-${isUser ? 'person-fill' : 'robot'}"></i></div>`;
+    let content = `<div class="chat-content"><p class="mb-0">${escapeHtml(text)}</p>`;
+    if (detail) content += `<div class="chat-detail"><i class="bi bi-info-circle ms-1"></i>${escapeHtml(detail)}</div>`;
+    if (action) content += `<div class="chat-action"><i class="bi bi-arrow-left-circle ms-1"></i>${escapeHtml(action)}</div>`;
+    content += '</div>';
+    bubble.innerHTML = isUser ? content + avatar : avatar + content;
+    messages.appendChild(bubble);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function appendTyping() {
+    const el = document.createElement('div');
+    el.className = 'chat-bubble chat-bubble-ai mb-3';
+    el.id = 'typingIndicator';
+    el.innerHTML = `<div class="chat-avatar"><i class="bi bi-robot"></i></div><div class="chat-content"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+    messages.appendChild(el);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function removeTyping() { document.getElementById('typingIndicator')?.remove(); }
+
+function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    appendMessage('user', q, null, null);
+    input.value = '';
+    sendBtn.disabled = true;
+    appendTyping();
+    try {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const fd = new FormData();
+        fd.append('question', q);
+        fd.append('__RequestVerificationToken', token);
+        const res = await fetch('/Chat/Ask', { method: 'POST', body: fd });
+        const data = await res.json();
+        removeTyping();
+        appendMessage('ai', data.answer, data.detail, data.action);
+    } catch {
+        removeTyping();
+        appendMessage('ai', 'متأسفم، مشکلی پیش آمد. لطفاً دوباره تلاش کنید.', null, null);
+    } finally {
+        sendBtn.disabled = false;
+        input.focus();
+    }
+});
+
+document.querySelectorAll('.suggestion-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        input.value = btn.textContent.trim();
+        form.dispatchEvent(new Event('submit'));
+    });
+});
+</script>

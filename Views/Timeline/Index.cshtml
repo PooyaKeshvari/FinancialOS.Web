@@ -1,0 +1,126 @@
+@model List<FinancialOS.Web.Controllers.TimelineEvent>
+@{
+    ViewData["Title"] = "خط زمانی مالی";
+    var grouped = Model.GroupBy(e => e.Date.Year).OrderBy(g => g.Key).ToList();
+    var today = DateTime.Today;
+}
+
+<div class="page-header d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-0"><i class="bi bi-clock-history text-brand ms-2"></i>خط زمانی مالی</h1>
+        <p class="text-muted mb-0 mt-1">تاریخچه کامل مالی و مایلستون‌های پیش‌رو</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span class="badge bg-danger-subtle text-danger"><i class="bi bi-circle-fill ms-1" style="font-size:.5rem"></i>گذشته</span>
+        <span class="badge bg-primary-subtle text-primary"><i class="bi bi-circle-fill ms-1" style="font-size:.5rem"></i>پیش‌بینی‌شده</span>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <div class="card-body">
+            <i class="bi bi-clock-history display-4 text-muted mb-3 d-block"></i>
+            <h5 class="text-muted">هنوز رویداد مالی‌ای ثبت نشده</h5>
+            <p class="text-muted">بدهی، سرمایه‌گذاری یا هدف اضافه کنید تا خط زمانی شما ساخته شود.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        @{
+            var pastEvents = Model.Count(e => e.Date <= today);
+            var futureEvents = Model.Count(e => e.Date > today);
+            var debtPayoffs = Model.Count(e => e.Type == "debt-payoff");
+        }
+        <div class="col-md-4">
+            <div class="card text-center py-3">
+                <div class="metric-value text-brand">@Model.Count</div>
+                <div class="metric-label">کل رویدادها</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center py-3">
+                <div class="metric-value text-success">@debtPayoffs</div>
+                <div class="metric-label">تسویه بدهی پیش‌بینی‌شده</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center py-3">
+                <div class="metric-value text-primary">@futureEvents</div>
+                <div class="metric-label">مایلستون آینده</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timeline-wrapper">
+        @foreach (var yearGroup in grouped)
+        {
+            var isPastYear = yearGroup.Key < today.Year;
+            var isFutureYear = yearGroup.Key > today.Year;
+
+            <div class="timeline-year-header d-flex align-items-center gap-3 mb-3 mt-4">
+                <div class="timeline-year-badge @(isPastYear ? "past" : isFutureYear ? "future" : "current")">
+                    @yearGroup.Key
+                </div>
+                <div class="flex-grow-1 border-top border-2"></div>
+                @if (yearGroup.Key == today.Year)
+                {
+                    <span class="badge bg-brand text-white">امسال</span>
+                }
+            </div>
+
+            @foreach (var ev in yearGroup.OrderBy(e => e.Date))
+            {
+                var isPast = ev.Date < today;
+                var opacity = isPast ? "" : "opacity-75";
+
+                <div class="timeline-event @opacity mb-3">
+                    <div class="timeline-line">
+                        <div class="timeline-dot bg-@ev.Color @(isPast ? "" : "border border-2 bg-white")">
+                            @if (!isPast)
+                            {
+                                <i class="bi @ev.Icon text-@ev.Color"></i>
+                            }
+                            else
+                            {
+                                <i class="bi @ev.Icon text-white"></i>
+                            }
+                        </div>
+                    </div>
+                    <div class="timeline-content card border-@ev.Color border-opacity-25 me-3 flex-grow-1">
+                        <div class="card-body py-3 px-4">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <h6 class="fw-semibold mb-0">@ev.Title</h6>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!isPast)
+                                    {
+                                        <span class="badge bg-primary-subtle text-primary">پیش‌بینی‌شده</span>
+                                    }
+                                    <small class="text-muted small-code">@ev.Date.ToString("MMM d, yyyy")</small>
+                                </div>
+                            </div>
+                            <p class="text-muted mb-0 text-sm">@ev.Description</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+<style>
+.timeline-wrapper { position:relative; }
+.timeline-event { display:flex; align-items:flex-start; flex-direction:row-reverse; }
+.timeline-line { position:relative; display:flex; flex-direction:column; align-items:center; }
+.timeline-dot { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:.9rem; }
+.timeline-dot:not(.border) { box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.timeline-content { border-right-width:3px !important; border-left:none !important; }
+.timeline-year-badge { font-size:1.1rem; font-weight:700; padding:.25rem .75rem; border-radius:8px; }
+.timeline-year-badge.past { background:#f8d7da; color:#842029; }
+.timeline-year-badge.current { background:#cfe2ff; color:#084298; }
+.timeline-year-badge.future { background:#d1e7dd; color:#0f5132; }
+.bg-brand { background:var(--brand, #4f6ef7); }
+.text-sm { font-size:.875rem; }
+</style>

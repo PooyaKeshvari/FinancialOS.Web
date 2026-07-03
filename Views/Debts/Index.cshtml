@@ -1,0 +1,405 @@
+@model DebtsPageViewModel
+@{
+    ViewData["Title"] = "مدیریت بدهی";
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">سیستم مدیریت بدهی</h1>
+    <p class="fin-sub">بهینه‌سازی آوالانچ و گلوله‌برفی با شبیه‌سازی قطعی بازپرداخت.</p>
+</section>
+
+<div class="fin-card mb-4 reveal">
+    <h2 class="h6 mb-2 fw-semibold">شبیه‌ساز پرداخت اضافی</h2>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted">پرداخت اضافی روی حداقل اقساط (ماهانه)</label>
+            <div class="input-group">
+                <input class="form-control" name="extraMonthlyPayment" value="@Model.ExtraMonthlyPayment" type="number" min="0" placeholder="0" />
+                <span class="input-group-text">واحد</span>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-fin w-100" type="submit"><i class="bi bi-play-fill me-1"></i>شبیه‌سازی</button>
+        </div>
+        @if (Model.ExtraMonthlyPayment > 0)
+        {
+            <div class="col-auto d-flex align-items-end">
+                <a href="?" class="btn btn-outline-secondary btn-sm">پاک کردن</a>
+            </div>
+        }
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6 reveal">
+        <div class="fin-card h-100 strategy-card-av">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h2 class="h5 mb-0">روش آوالانچ</h2>
+                <span class="badge bg-success">کمترین سود</span>
+            </div>
+            <p class="small text-muted mb-2">ابتدا بدهی با بیشترین نرخ بهره را پرداخت می‌کند. کل سود پرداختی را به حداقل می‌رساند.</p>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="metric-label">سود کل</div>
+                    <div class="small-code fw-bold text-danger">@Model.Avalanche.TotalInterestPaid.ToString("N0")</div>
+                </div>
+                <div class="col-6">
+                    <div class="metric-label">مدت بازپرداخت</div>
+                    <div class="small-code fw-bold">@(Model.Avalanche.TotalMonths?.ToString() ?? "∞") ماه</div>
+                </div>
+            </div>
+            <h3 class="h6 text-muted mb-2">ترتیب بازپرداخت</h3>
+            @foreach (var (line, idx) in Model.Avalanche.Lines.Select((l, i) => (l, i + 1)))
+            {
+                <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+                    <span class="small"><span class="badge bg-secondary ms-1">@idx</span> @line.DebtName</span>
+                    @if (line.TotalInterestPaid < 0)
+                    {
+                        <span class="small"><span class="text-danger fw-semibold">قسط کمتر از بهره است</span></span>
+                    }
+                    else
+                    {
+                        <span class="small text-muted">@(line.MonthsToPayoff?.ToString() ?? "∞") ماه · @line.TotalInterestPaid.ToString("N0") سود</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6 reveal">
+        <div class="fin-card h-100 strategy-card-sb">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h2 class="h5 mb-0">روش گلوله‌برفی</h2>
+                <span class="badge bg-warning text-dark">سریع‌ترین پیروزی</span>
+            </div>
+            <p class="small text-muted mb-2">ابتدا بدهی با کمترین مانده را پرداخت می‌کند. با پیروزی‌های سریع انگیزه می‌دهد.</p>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="metric-label">سود کل</div>
+                    <div class="small-code fw-bold text-danger">@Model.Snowball.TotalInterestPaid.ToString("N0")</div>
+                </div>
+                <div class="col-6">
+                    <div class="metric-label">مدت بازپرداخت</div>
+                    <div class="small-code fw-bold">@(Model.Snowball.TotalMonths?.ToString() ?? "∞") ماه</div>
+                </div>
+            </div>
+            <h3 class="h6 text-muted mb-2">ترتیب بازپرداخت</h3>
+            @foreach (var (line, idx) in Model.Snowball.Lines.Select((l, i) => (l, i + 1)))
+            {
+                <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
+                    <span class="small"><span class="badge bg-secondary ms-1">@idx</span> @line.DebtName</span>
+                    @if (line.TotalInterestPaid < 0)
+                    {
+                        <span class="small"><span class="text-danger fw-semibold">قسط کمتر از بهره است</span></span>
+                    }
+                    else
+                    {
+                        <span class="small text-muted">@(line.MonthsToPayoff?.ToString() ?? "∞") ماه · @line.TotalInterestPaid.ToString("N0") سود</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@{
+    var interestSaved = Model.Snowball.TotalInterestPaid - Model.Avalanche.TotalInterestPaid;
+}
+@if (interestSaved > 0)
+{
+    <div class="alert alert-success mb-4 reveal d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill"></i>
+        روش آوالانچ در مقایسه با گلوله‌برفی <strong>@interestSaved.ToString("N0") واحد</strong> سود کمتر پرداخت می‌کنید.
+    </div>
+}
+
+<div class="fin-card mb-4 reveal">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">بدهی‌های جاری</h2>
+        <button class="btn btn-brand btn-sm" data-bs-toggle="modal" data-bs-target="#addDebtModal">
+            <i class="bi bi-plus-circle me-1"></i>افزودن بدهی
+        </button>
+    </div>
+    @if (Model.Debts.Count == 0)
+    {
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-credit-card display-6 mb-3 d-block"></i>
+            هیچ بدهی‌ای ثبت نشده است. اولین بدهی خود را اضافه کنید.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>نام</th>
+                        <th>مانده</th>
+                        <th>بهره</th>
+                        <th>مبلغ قسط</th>
+                        <th>دوره</th>
+                        <th>تاریخ شروع</th>
+                        <th>ددلاین / پایان</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var debt in Model.Debts)
+                    {
+                        var freqLabel = debt.PaymentFrequencyDays switch
+                        {
+                            7 => "هفتگی",
+                            14 => "۱۴ روزه",
+                            15 => "15 روزه",
+                            30 => "ماهانه",
+                            45 => "۴۵ روزه",
+                            60 => "دو ماهه",
+                            90 => "سه ماهه",
+                            _ => $"هر {debt.PaymentFrequencyDays}روز"
+                        };
+                        <tr>
+                            <td class="fw-medium">@debt.Name</td>
+                            <td class="small-code">@debt.TotalAmount.ToString("N0")</td>
+                            <td><span class="badge @(debt.InterestRate >= 15 ? "badge-risk-high" : debt.InterestRate >= 8 ? "badge-risk-medium" : "badge-risk-low")">@debt.InterestRate.ToString("F1")٪</span></td>
+                            <td class="small-code">@debt.MonthlyPayment.ToString("N0")</td>
+                            <td><small class="badge bg-secondary-subtle text-secondary">@freqLabel</small></td>
+                            <td class="text-muted small"><span data-jdate="@debt.StartDate.ToString("yyyy-MM-dd")">@debt.StartDate.ToString("yyyy-MM-dd")</span></td>
+                            <td class="text-muted small">
+                                @if (debt.EndDate.HasValue)
+                                {
+                                    <span data-jdate="@debt.EndDate.Value.ToString("yyyy-MM-dd")">@debt.EndDate.Value.ToString("yyyy-MM-dd")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger small">غیرقابل پرداخت</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <button class="btn btn-outline-secondary btn-sm"
+                                            onclick="openEditDebt(@debt.Id,'@debt.Name.Replace("'","\\'")',@debt.TotalAmount,@debt.InterestRate,@debt.MonthlyPayment,'@debt.StartDate.ToString("yyyy-MM-dd")',@debt.PaymentFrequencyDays,'@(debt.EndDate?.ToString("yyyy-MM-dd") ?? "")')">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form asp-action="Delete" method="post" onsubmit="return confirm('حذف «@debt.Name»؟')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@debt.Id" />
+                                        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Add Debt Modal -->
+<div class="modal fade" id="addDebtModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle ms-2 text-brand"></i>افزودن بدهی جدید</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">نام بدهی</label>
+                        <input class="form-control" name="Name" placeholder="مثال: وام خودرو، وام ۳ ماهه تأمین مالی" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">مانده کل</label>
+                            <div class="input-group">
+                                <input class="form-control" id="addDebtAmount" name="TotalAmount" placeholder="150000000" type="number" min="0" required />
+                                <span class="input-group-text small">واحد</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">نرخ بهره سالانه</label>
+                            <div class="input-group">
+                                <input class="form-control" id="addDebtRate" name="InterestRate" placeholder="22" type="number" step="0.1" min="0" max="150" required />
+                                <span class="input-group-text small">٪</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">مبلغ هر قسط</label>
+                            <div class="input-group">
+                                <input class="form-control" id="addDebtPaymentAmt" name="MonthlyPayment" placeholder="5000000" type="number" min="0" required />
+                                <span class="input-group-text small">واحد</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">دوره پرداخت</label>
+                            <select class="form-select" id="addDebtFreq" name="PaymentFrequencyDays" onchange="checkDebtPayment('add')">
+                                <option value="7">هفتگی (۷ روز)</option>
+                                <option value="14">دو هفته‌ای (۱۴ روز)</option>
+                                <option value="16">هر ۱۶ روز</option>
+                                <option value="30" selected>ماهانه (۳۰ روز)</option>
+                                <option value="45">هر ۴۵ روز</option>
+                                <option value="60">دو ماهه (۶۰ روز)</option>
+                                <option value="90">سه ماهه (۹۰ روز)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">تاریخ شروع <span class="text-danger">*</span></label>
+                            <input type="text" id="dpAddStart" class="form-control" />
+                            <input type="hidden" id="hdAddStart" name="StartDate" required />
+                        </div>
+                    </div>
+                    <div id="addPaymentWarning" class="alert alert-warning py-2 small mb-2" style="display:none"></div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">
+                            ددلاین / تاریخ پایان
+                            <small class="fw-normal text-muted">(اختیاری — خالی = خودکار محاسبه می‌شود)</small>
+                        </label>
+                        <input type="text" id="dpAddEnd" class="form-control" />
+                        <input type="hidden" id="hdAddEnd" name="EndDate" />
+                        <div class="form-text">مثال: برای وام ۳ ماهه، تاریخ پایان را ۳ ماه بعد از شروع وارد کنید.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-brand"><i class="bi bi-check-circle ms-1"></i>ذخیره</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Debt Modal -->
+<div class="modal fade" id="editDebtModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil ms-2 text-brand"></i>ویرایش بدهی</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editDebtId" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">نام بدهی</label>
+                        <input class="form-control" name="Name" id="editDebtName" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">مانده کل</label>
+                            <div class="input-group">
+                                <input class="form-control" name="TotalAmount" id="editDebtAmount" type="number" min="0" required />
+                                <span class="input-group-text small">واحد</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">نرخ بهره سالانه</label>
+                            <div class="input-group">
+                                <input class="form-control" name="InterestRate" id="editDebtRate" type="number" step="0.1" min="0" max="150" required />
+                                <span class="input-group-text small">٪</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">مبلغ هر قسط</label>
+                            <div class="input-group">
+                                <input class="form-control" name="MonthlyPayment" id="editDebtPayment" type="number" min="0" required />
+                                <span class="input-group-text small">واحد</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">دوره پرداخت</label>
+                            <select class="form-select" name="PaymentFrequencyDays" id="editDebtFreq" onchange="checkDebtPayment('edit')">
+                                <option value="7">هفتگی (۷ روز)</option>
+                                <option value="14">دو هفته‌ای (۱۴ روز)</option>
+                                <option value="16">هر ۱۶ روز</option>
+                                <option value="30">ماهانه (۳۰ روز)</option>
+                                <option value="45">هر ۴۵ روز</option>
+                                <option value="60">دو ماهه (۶۰ روز)</option>
+                                <option value="90">سه ماهه (۹۰ روز)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">تاریخ شروع <span class="text-danger">*</span></label>
+                            <input type="text" id="dpEditStart" class="form-control" />
+                            <input type="hidden" id="hdEditStart" name="StartDate" />
+                        </div>
+                    </div>
+                    <div id="editPaymentWarning" class="alert alert-warning py-2 small mb-2" style="display:none"></div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">
+                            ددلاین / تاریخ پایان
+                            <small class="fw-normal text-muted">(اختیاری)</small>
+                        </label>
+                        <input type="text" id="dpEditEnd" class="form-control" />
+                        <input type="hidden" id="hdEditEnd" name="EndDate" />
+                        <div class="form-text">خالی بگذارید تا از فرمول محاسبه شود.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-brand"><i class="bi bi-check-circle ms-1"></i>ذخیره تغییرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        initJalali('#dpAddStart',  '#hdAddStart');
+        initJalali('#dpAddEnd',    '#hdAddEnd');
+        initJalali('#dpEditStart', '#hdEditStart');
+        initJalali('#dpEditEnd',   '#hdEditEnd');
+
+        // Live payment-sufficiency check for Add modal inputs
+        ['addDebtAmount','addDebtRate','addDebtPaymentAmt','addDebtFreq'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('input', function(){ checkDebtPayment('add'); });
+        });
+        ['editDebtAmount','editDebtRate','editDebtPayment','editDebtFreq'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('input', function(){ checkDebtPayment('edit'); });
+        });
+    });
+
+    function checkDebtPayment(prefix) {
+        var isAdd  = prefix === 'add';
+        var amount  = parseFloat(document.getElementById(isAdd ? 'addDebtAmount'     : 'editDebtAmount').value)  || 0;
+        var rate    = parseFloat(document.getElementById(isAdd ? 'addDebtRate'       : 'editDebtRate').value)    || 0;
+        var payment = parseFloat(document.getElementById(isAdd ? 'addDebtPaymentAmt' : 'editDebtPayment').value) || 0;
+        var freq    = parseFloat(document.getElementById(isAdd ? 'addDebtFreq'       : 'editDebtFreq').value)    || 30;
+        var warnEl  = document.getElementById(isAdd ? 'addPaymentWarning' : 'editPaymentWarning');
+
+        if (amount > 0 && rate > 0 && payment > 0) {
+            var monthlyInterest   = amount * (rate / 1200);
+            var effectiveMonthly  = payment * (30 / freq);
+            if (effectiveMonthly <= monthlyInterest) {
+                var minPayment = Math.ceil(monthlyInterest / (30 / freq)) + 1;
+                warnEl.innerHTML = '⚠️ قسط کافی نیست! بهره ماهانه: <strong>' + Math.round(monthlyInterest).toLocaleString('fa') + '</strong> — حداقل قسط لازم: <strong>' + minPayment.toLocaleString('fa') + '</strong> واحد';
+                warnEl.style.display = 'block';
+                return;
+            }
+        }
+        warnEl.style.display = 'none';
+    }
+
+    function openEditDebt(id, name, amount, rate, payment, startIso, freq, endIso) {
+        document.getElementById('editDebtId').value      = id;
+        document.getElementById('editDebtName').value    = name;
+        document.getElementById('editDebtAmount').value  = amount;
+        document.getElementById('editDebtRate').value    = rate;
+        document.getElementById('editDebtPayment').value = payment;
+        document.getElementById('editDebtFreq').value    = freq || 30;
+        setJalali('#dpEditStart', '#hdEditStart', startIso || '');
+        setJalali('#dpEditEnd',   '#hdEditEnd',   endIso   || '');
+        checkDebtPayment('edit');
+        new bootstrap.Modal(document.getElementById('editDebtModal')).show();
+    }
+</script>
+}

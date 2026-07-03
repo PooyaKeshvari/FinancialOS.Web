@@ -1,0 +1,187 @@
+@model CashflowViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "جریان نقدی";
+    var income = Model.Profile.MonthlyIncome;
+    var needs = Model.Plan.Needs;
+    var debt = Model.Plan.DebtRepayment;
+    var invest = Model.Plan.Investments;
+    var lifestyle = Model.Plan.Lifestyle;
+    var buffer = Model.Plan.Buffer;
+
+    var allocData = JsonSerializer.Serialize(new[] {
+        new { label = "نیازها", value = (double)needs },
+        new { label = "بازپرداخت بدهی", value = (double)debt },
+        new { label = "سرمایه‌گذاری", value = (double)invest },
+        new { label = "سبک زندگی", value = (double)lifestyle },
+        new { label = "باقیمانده", value = (double)Math.Max(buffer, 0m) }
+    });
+
+    var needsPct  = income > 0 ? needs   / income * 100m : 0m;
+    var debtPct   = income > 0 ? debt    / income * 100m : 0m;
+    var investPct = income > 0 ? invest  / income * 100m : 0m;
+    var lifePct   = income > 0 ? lifestyle/ income * 100m : 0m;
+    var bufPct    = income > 0 ? Math.Max(buffer, 0m) / income * 100m : 0m;
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">موتور جریان نقدی</h1>
+    <p class="fin-sub">تخصیص خودکار به نیازها، بازپرداخت بدهی، سرمایه‌گذاری، سبک زندگی و باقیمانده.</p>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7 reveal">
+        <div class="fin-card h-100">
+            <h2 class="h5 mb-3">تخصیص ماهانه</h2>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>نیازهای اساسی (هزینه‌های ثابت)</span>
+                    <span class="small-code">@needs.ToString("N0") · @needsPct.ToString("F0")٪</span>
+                </div>
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar" style="width:@needsPct%%;background:#6b7280"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>بازپرداخت بدهی</span>
+                    <span class="small-code text-danger">@debt.ToString("N0") · @debtPct.ToString("F0")٪</span>
+                </div>
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar bg-danger" style="width:@debtPct%%"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>سرمایه‌گذاری</span>
+                    <span class="small-code text-info">@invest.ToString("N0") · @investPct.ToString("F0")٪</span>
+                </div>
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar bg-info" style="width:@investPct%%"></div>
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>سبک زندگی / اختیاری</span>
+                    <span class="small-code">@lifestyle.ToString("N0") · @lifePct.ToString("F0")٪</span>
+                </div>
+                <div class="progress mb-2" style="height:8px">
+                    <div class="progress-bar" style="width:@lifePct%%;background:#f59e0b"></div>
+                </div>
+            </div>
+            <div class="mb-1">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-bold">باقیمانده (مازاد)</span>
+                    <span class="small-code @(buffer >= 0 ? "text-brand" : "text-danger") fw-bold">@buffer.ToString("N0") · @bufPct.ToString("F0")٪</span>
+                </div>
+                <div class="progress" style="height:8px">
+                    <div class="progress-bar @(buffer >= 0 ? "" : "bg-danger")" style="width:@bufPct%%;@(buffer >= 0 ? "background:#4f6ef7" : "")"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5 reveal">
+        <div class="fin-card h-100 d-flex flex-column">
+            <h2 class="h5 mb-2">نمودار تخصیص</h2>
+            <div style="position:relative;flex:1;min-height:220px">
+                <canvas id="cashflowChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3 reveal">
+        <div class="fin-card">
+            <div class="metric-label">دوام اضطراری</div>
+            <div class="metric-value">@Model.EmergencyFund.MonthsOfSurvival.ToString("F1") <small class="text-muted fs-6">ماه</small></div>
+            <div class="small text-muted mt-1">ریسک: @Model.EmergencyFund.RiskLevel</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3 reveal">
+        <div class="fin-card">
+            <div class="metric-label">نرخ مصرف ماهانه</div>
+            <div class="metric-value">@Model.EmergencyFund.MonthlyBurnRate.ToString("N0")</div>
+            <div class="small text-muted mt-1">هزینه‌های ثابت</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3 reveal">
+        <div class="fin-card">
+            <div class="metric-label">ذخایر نقدی</div>
+            <div class="metric-value">@Model.EmergencyFund.LiquidReserve.ToString("N0")</div>
+            <div class="small text-muted mt-1">نقد + طلا + اوراق</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3 reveal">
+        <div class="fin-card">
+            <div class="metric-label">درآمد ماهانه</div>
+            <div class="metric-value text-brand">@Model.Profile.MonthlyIncome.ToString("N0")</div>
+            <div class="small text-muted mt-1">پروفایل ریسک: @Model.Profile.RiskProfile</div>
+        </div>
+    </div>
+</div>
+
+<div class="fin-card reveal">
+    <div class="mb-3">
+        <h2 class="h5 mb-0">حساب‌گر هزینه فرصت</h2>
+        <p class="fin-sub small mb-0">اگر هزینه‌های مکرر را به‌جای صرف کردن، سرمایه‌گذاری می‌کردید ارزشش چقدر بود.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>هزینه</th>
+                    <th>مبلغ ماهانه</th>
+                    <th>افق زمانی</th>
+                    <th>ارزش آینده (در صورت سرمایه‌گذاری)</th>
+                    <th>هزینه فرصت</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.OpportunityCosts)
+            {
+                <tr>
+                    <td class="fw-medium">@item.ExpenseName</td>
+                    <td class="small-code">@item.Amount.ToString("N0")</td>
+                    <td class="text-muted">@item.Years سال</td>
+                    <td class="small-code text-success">@item.FutureValue.ToString("N0")</td>
+                    <td class="small-code text-danger">@item.OpportunityCost.ToString("N0")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function(){
+    const raw = @Html.Raw(allocData);
+    const nonZero = raw.filter(d => d.value > 0);
+    if (nonZero.length === 0) return;
+
+    const colors = ['#6b7280','#ef4444','#4f6ef7','#f59e0b','#10b981'];
+    new Chart(document.getElementById('cashflowChart'), {
+        type: 'doughnut',
+        data: {
+            labels: nonZero.map(d => d.label),
+            datasets: [{
+                data: nonZero.map(d => d.value),
+                backgroundColor: colors.slice(0, nonZero.length),
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11, family: 'Vazirmatn' } } },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${Math.round(ctx.parsed).toLocaleString('fa-IR')}` } }
+            },
+            cutout: '58%'
+        }
+    });
+})();
+</script>
+}

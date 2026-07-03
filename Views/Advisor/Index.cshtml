@@ -1,0 +1,112 @@
+@model AdvisorViewModel
+@{
+    ViewData["Title"] = "مشاور هوشمند";
+    var highCount = Model.Recommendations.Count(r => r.Severity == "High");
+    var medCount  = Model.Recommendations.Count(r => r.Severity == "Medium");
+    var score     = Model.Risk.FinancialStabilityScore;
+    var scoreClass = score >= 80 ? "success" : score >= 60 ? "info" : score >= 40 ? "warning" : "danger";
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">مشاور مالی هوشمند</h1>
+    <p class="fin-sub">هر توصیه قطعی، قابل توضیح و مستقیماً بر اساس اعداد واقعی شما است.</p>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4 reveal">
+        <div class="fin-card h-100">
+            <h2 class="h5 mb-2">امتیاز ثبات مالی</h2>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="metric-value">@score</span>
+                <span class="text-muted">/ ۱۰۰</span>
+            </div>
+            <div class="progress mb-2" style="height:10px">
+                <div class="progress-bar bg-@scoreClass" style="width:@score%"></div>
+            </div>
+            <p class="small text-muted mb-0">@Model.Risk.Summary</p>
+        </div>
+    </div>
+    <div class="col-md-4 reveal">
+        <div class="fin-card h-100">
+            <h2 class="h5 mb-2">صندوق اضطراری</h2>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="metric-value">@Model.EmergencyFund.MonthsOfSurvival.ToString("F1")</span>
+                <span class="text-muted">ماه</span>
+            </div>
+            <p class="small text-muted mb-1">نرخ مصرف: @Model.EmergencyFund.MonthlyBurnRate.ToString("N0") / ماه</p>
+            <p class="small text-muted mb-0">ذخایر نقدی: @Model.EmergencyFund.LiquidReserve.ToString("N0")</p>
+        </div>
+    </div>
+    <div class="col-md-4 reveal">
+        <div class="fin-card h-100">
+            <h2 class="h5 mb-2">خلاصه هشدارها</h2>
+            <div class="d-flex gap-3 align-items-center mb-2">
+                <div class="text-center">
+                    <div class="metric-value text-danger">@highCount</div>
+                    <div class="small text-muted">بالا</div>
+                </div>
+                <div class="text-center">
+                    <div class="metric-value" style="color:#d97706">@medCount</div>
+                    <div class="small text-muted">متوسط</div>
+                </div>
+                <div class="text-center">
+                    <div class="metric-value text-success">@(Model.Recommendations.Count - highCount - medCount)</div>
+                    <div class="small text-muted">اطلاعاتی</div>
+                </div>
+            </div>
+            <p class="small text-muted mb-0">@Model.Recommendations.Count توصیه در مجموع</p>
+        </div>
+    </div>
+</div>
+
+<div class="fin-card reveal">
+    <h2 class="h5 mb-3">توصیه‌های مشاور</h2>
+
+    @if (Model.Recommendations.Any(r => r.Severity == "High"))
+    {
+        <h3 class="h6 text-danger mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i>اولویت بالا</h3>
+        @foreach (var rec in Model.Recommendations.Where(r => r.Severity == "High"))
+        {
+            <article class="advisor-card advisor-high mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h4 class="h6 mb-0 fw-bold">@rec.Title</h4>
+                    <span class="badge badge-risk-high">بالا</span>
+                </div>
+                <p class="mb-1 small"><strong>چرا مهم است:</strong> @rec.Why</p>
+                <p class="mb-0 small advisor-action"><strong>اقدام پیشنهادی:</strong> @rec.Action</p>
+            </article>
+        }
+    }
+
+    @if (Model.Recommendations.Any(r => r.Severity == "Medium"))
+    {
+        <h3 class="h6 mb-2 mt-3" style="color:#d97706"><i class="bi bi-exclamation-circle-fill me-1"></i>اولویت متوسط</h3>
+        @foreach (var rec in Model.Recommendations.Where(r => r.Severity == "Medium"))
+        {
+            <article class="advisor-card advisor-medium mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h4 class="h6 mb-0 fw-bold">@rec.Title</h4>
+                    <span class="badge badge-risk-medium">متوسط</span>
+                </div>
+                <p class="mb-1 small"><strong>چرا مهم است:</strong> @rec.Why</p>
+                <p class="mb-0 small advisor-action"><strong>اقدام پیشنهادی:</strong> @rec.Action</p>
+            </article>
+        }
+    }
+
+    @if (Model.Recommendations.Any(r => r.Severity == "Info" || r.Severity == "Low"))
+    {
+        <h3 class="h6 text-success mb-2 mt-3"><i class="bi bi-info-circle-fill me-1"></i>اطلاعاتی</h3>
+        @foreach (var rec in Model.Recommendations.Where(r => r.Severity == "Info" || r.Severity == "Low"))
+        {
+            <article class="advisor-card advisor-info mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h4 class="h6 mb-0 fw-bold">@rec.Title</h4>
+                    <span class="badge badge-risk-low">اطلاعاتی</span>
+                </div>
+                <p class="mb-1 small"><strong>چرا مهم است:</strong> @rec.Why</p>
+                <p class="mb-0 small advisor-action"><strong>اقدام پیشنهادی:</strong> @rec.Action</p>
+            </article>
+        }
+    }
+</div>

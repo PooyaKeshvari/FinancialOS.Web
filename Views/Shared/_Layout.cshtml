@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Financial OS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+    <link href="~/lib/bootstrap/dist/css/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    }
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-xl fin-navbar">
+            <div class="container-fluid px-3 px-lg-4">
+                <a class="navbar-brand" asp-controller="Dashboard" asp-action="Index">
+                    <span class="brand-icon">⬡</span>
+                    <span class="brand-text">Financial OS</span>
+                </a>
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="منو">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto align-items-xl-center gap-xl-1">
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Dashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="Index">
+                                <i class="bi bi-speedometer2 ms-1"></i>داشبورد
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "FinanceProfile" ? "active" : "")" asp-controller="FinanceProfile" asp-action="Index">
+                                <i class="bi bi-person-circle ms-1"></i>پروفایل
+                            </a>
+                        </li>
+                        <li class="nav-item nav-divider"></li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Debts" ? "active" : "")" asp-controller="Debts" asp-action="Index">
+                                <i class="bi bi-credit-card ms-1"></i>بدهی‌ها
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Investments" ? "active" : "")" asp-controller="Investments" asp-action="Index">
+                                <i class="bi bi-graph-up-arrow ms-1"></i>سرمایه‌گذاری
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Goals" ? "active" : "")" asp-controller="Goals" asp-action="Index">
+                                <i class="bi bi-trophy ms-1"></i>اهداف
+                            </a>
+                        </li>
+                        <li class="nav-item nav-divider"></li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Cashflow" ? "active" : "")" asp-controller="Cashflow" asp-action="Index">
+                                <i class="bi bi-water ms-1"></i>جریان نقدی
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Forecast" ? "active" : "")" asp-controller="Forecast" asp-action="Index">
+                                <i class="bi bi-bar-chart-line ms-1"></i>پیش‌بینی
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Timeline" ? "active" : "")" asp-controller="Timeline" asp-action="Index">
+                                <i class="bi bi-clock-history ms-1"></i>خط زمانی
+                            </a>
+                        </li>
+                        <li class="nav-item nav-divider"></li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Scenario" ? "active" : "")" asp-controller="Scenario" asp-action="Index">
+                                <i class="bi bi-robot ms-1"></i>شبیه‌ساز
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(ctrl == "Advisor" ? "active" : "")" asp-controller="Advisor" asp-action="Index">
+                                <i class="bi bi-lightbulb ms-1"></i>مشاور
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-chat @(ctrl == "Chat" ? "active" : "")" asp-controller="Chat" asp-action="Index">
+                                <i class="bi bi-chat-dots ms-1"></i>چت AI
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <main class="container-lg py-4 py-lg-5 px-3 px-lg-4">
+        @RenderBody()
+    </main>
+
+    <footer class="footer py-4 mt-auto">
+        <div class="container-lg px-3 px-lg-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="brand-icon-sm">⬡</span>
+                <span class="fw-semibold">Financial OS</span>
+                <span class="text-muted small">— سیستم هوشمند مدیریت مالی شخصی</span>
+            </div>
+            <span class="small text-muted">موتور قوانین قطعی · بدون وابستگی به AI خارجی</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="~/packages/moment/min/moment.min.js"></script>
+    <script src="~/packages/jalali-moment/dist/jalali-moment.browser.js"></script>
+    <script src="~/js/dist-jalali/jalali-datepicker.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

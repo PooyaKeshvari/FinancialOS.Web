@@ -1,0 +1,153 @@
+@model ScenarioViewModel
+@{
+    ViewData["Title"] = "شبیه‌ساز سناریو";
+}
+
+<section class="mb-3 reveal">
+    <h1 class="fin-title">شبیه‌ساز سناریو (دوقلوی مالی)</h1>
+    <p class="fin-sub">تغییرات درآمد، بدهی جدید و سرمایه‌گذاری را مدل کنید — سپس با مسیر فعلی مقایسه کنید.</p>
+</section>
+
+<div class="fin-card mb-4 reveal">
+    <h2 class="h5 mb-3">تنظیم سناریو</h2>
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">افق شبیه‌سازی</label>
+                <div class="input-group">
+                    <input class="form-control" asp-for="Input.Months" type="number" min="12" max="60" step="6" />
+                    <span class="input-group-text">ماه</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">تغییر درآمد / ماه</label>
+                <div class="input-group">
+                    <input class="form-control" asp-for="Input.IncomeDelta" type="number" step="1000000" placeholder="مثال: ۵۰۰۰۰۰۰ یا −۲۰۰۰۰۰۰" />
+                    <span class="input-group-text small">تومان</span>
+                </div>
+                <div class="form-text">مثبت = افزایش، منفی = کاهش درآمد</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">بدهی یک‌باره جدید</label>
+                <div class="input-group">
+                    <input class="form-control" asp-for="Input.AddedDebt" type="number" step="5000000" min="0" placeholder="مثال: ۱۰۰۰۰۰۰۰۰" />
+                    <span class="input-group-text small">تومان</span>
+                </div>
+                <div class="form-text">اضافه می‌شود با بهره ۱۰٪ سالانه</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">سرمایه‌گذاری اضافی / ماه</label>
+                <div class="input-group">
+                    <input class="form-control" asp-for="Input.MonthlyInvestmentDelta" type="number" step="500000" placeholder="مثال: ۲۰۰۰۰۰۰" />
+                    <span class="input-group-text small">تومان</span>
+                </div>
+            </div>
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-brand px-4" type="submit">
+                <i class="bi bi-play-circle me-2"></i>اجرای سناریو
+            </button>
+        </div>
+    </form>
+</div>
+
+@if (Model.Result is not null)
+{
+    var nwDelta = Model.Result.NetWorthDelta;
+    var liabDelta = Model.Result.LiabilityDelta;
+    var nwDeltaClass = nwDelta >= 0 ? "text-success" : "text-danger";
+    var liabDeltaClass = liabDelta <= 0 ? "text-success" : "text-danger";
+
+    <div class="row g-3 mb-4 reveal">
+        <div class="col-md-6">
+            <div class="fin-card h-100">
+                <h2 class="h5 mb-3">پایه (مسیر فعلی)</h2>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="metric-label">ارزش خالص نهایی</div>
+                        <div class="small-code fw-bold @(Model.Result.Baseline.FinalNetWorth >= 0 ? "text-brand" : "text-danger")">
+                            @Model.Result.Baseline.FinalNetWorth.ToString("N0")
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-label">دارایی‌های نهایی</div>
+                        <div class="small-code fw-bold">@Model.Result.Baseline.FinalAssets.ToString("N0")</div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="metric-label">بدهی‌های نهایی</div>
+                        <div class="small-code text-danger">@Model.Result.Baseline.FinalLiabilities.ToString("N0")</div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="metric-label">میانگین جریان نقدی / ماه</div>
+                        <div class="small-code">@Model.Result.Baseline.AverageCashflow.ToString("N0")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="fin-card h-100 border border-brand">
+                <h2 class="h5 mb-3">نتیجه سناریو</h2>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="metric-label">ارزش خالص نهایی</div>
+                        <div class="small-code fw-bold @(Model.Result.Simulated.FinalNetWorth >= 0 ? "text-brand" : "text-danger")">
+                            @Model.Result.Simulated.FinalNetWorth.ToString("N0")
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-label">دارایی‌های نهایی</div>
+                        <div class="small-code fw-bold">@Model.Result.Simulated.FinalAssets.ToString("N0")</div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="metric-label">بدهی‌های نهایی</div>
+                        <div class="small-code text-danger">@Model.Result.Simulated.FinalLiabilities.ToString("N0")</div>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <div class="metric-label">میانگین جریان نقدی / ماه</div>
+                        <div class="small-code">@Model.Result.Simulated.AverageCashflow.ToString("N0")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4 reveal">
+        <div class="col-md-6">
+            <div class="fin-card text-center">
+                <div class="metric-label">تغییر ارزش خالص</div>
+                <div class="metric-value @nwDeltaClass">
+                    @(nwDelta >= 0 ? "+" : "")@nwDelta.ToString("N0")
+                </div>
+                <div class="small text-muted">در مقایسه با پایه در پایان @Model.Input.Months ماه</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="fin-card text-center">
+                <div class="metric-label">تغییر بدهی</div>
+                <div class="metric-value @liabDeltaClass">
+                    @(liabDelta >= 0 ? "+" : "")@liabDelta.ToString("N0")
+                </div>
+                <div class="small text-muted">@(liabDelta < 0 ? "کاهش بدهی در سناریو" : liabDelta > 0 ? "افزایش بدهی در سناریو" : "بدون تغییر بدهی")</div>
+            </div>
+        </div>
+    </div>
+
+    var verdict = nwDelta > 0
+        ? "این سناریو ارزش خالص شما را بهبود می‌دهد. اجرای آن را در نظر بگیرید."
+        : nwDelta < 0
+        ? "این سناریو ارزش خالص شما را کاهش می‌دهد. قبل از اجرا تجدیدنظر کنید."
+        : "این سناریو تأثیر خنثی بر ارزش خالص دارد.";
+    var verdictClass = nwDelta > 0 ? "alert-success" : nwDelta < 0 ? "alert-danger" : "alert-secondary";
+    <div class="alert @verdictClass reveal d-flex align-items-center gap-2">
+        <i class="bi bi-@(nwDelta > 0 ? "check-circle-fill" : nwDelta < 0 ? "x-circle-fill" : "dash-circle-fill")"></i>
+        <span><strong>نتیجه‌گیری:</strong> @verdict</span>
+    </div>
+}
+else
+{
+    <div class="fin-card text-center py-5 reveal text-muted">
+        <i class="bi bi-robot display-4 mb-3 d-block"></i>
+        <p class="mb-0">مقادیر بالا را وارد کنید و روی <strong>اجرای سناریو</strong> کلیک کنید تا پیش‌بینی نمایش داده شود.</p>
+    </div>
+}
